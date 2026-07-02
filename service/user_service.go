@@ -7,6 +7,7 @@ import (
 	"github.com/SamuelVictorTA/bazarly/models"
 	"github.com/SamuelVictorTA/bazarly/repositories"
 	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type UserService struct {
@@ -28,15 +29,20 @@ func (s *UserService) Register(ctx context.Context, req models.RegisterRequest) 
 		return nil, errors.New("cpf já em uso")
 	}
 
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, errors.New("erro ao processar senha")
+	}
+
 	user := &models.User{
 		ID:       uuid.NewString(),
 		Email:    req.Email,
-		Password: req.Password,
+		Password: string(hashedPassword),
 		Name:     req.Name,
 		Cpf:      req.Cpf,
 	}
 
-	err := s.repo.Create(ctx, user)
+	err = s.repo.Create(ctx, user)
 	if err != nil {
 		return nil, err
 	}
@@ -44,17 +50,17 @@ func (s *UserService) Register(ctx context.Context, req models.RegisterRequest) 
 	return user, nil
 }
 
-func (s *UserService) Login(ctx context.Context, email, password string) error {
+func (s *UserService) Login(ctx context.Context, email, password string) (*models.User, error) {
 	user, err := s.repo.FindByEmail(ctx, email)
 	if err != nil || user == nil {
-		return errors.New("usuário não encontrado")
+		return nil, errors.New("usuário não encontrado")
 	}
 
-	if user.Password != password {
-		return errors.New("credenciais inválidas")
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+		return nil, errors.New("credenciais inválidas")
 	}
 
-	return nil
+	return user, nil
 }
 
 func (s *UserService) Authenticate(ctx context.Context, email, password string) bool {
@@ -63,7 +69,7 @@ func (s *UserService) Authenticate(ctx context.Context, email, password string) 
 		return false
 	}
 
-	return user.Password == password
+	return bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)) == nil
 }
 
 func (s *UserService) GetAllUsers(ctx context.Context) ([]models.User, error) {
@@ -97,7 +103,11 @@ func (s *UserService) UpdateUser(ctx context.Context, id string, req models.Upda
 	}
 
 	if req.Password != "" {
-		user.Password = req.Password
+		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, errors.New("erro ao processar senha")
+		}
+		user.Password = string(hashedPassword)
 	}
 
 	err = s.repo.Update(ctx, id, user)

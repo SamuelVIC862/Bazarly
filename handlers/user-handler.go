@@ -20,16 +20,13 @@ type UserHandler struct {
 }
 
 func NewUserHandler(service *service.UserService) *UserHandler {
-	return &UserHandler{
-		service: service,
-	}
+	return &UserHandler{service: service}
 }
 
 func (h *UserHandler) Register(w http.ResponseWriter, r *http.Request) {
-	var req models.RegisterRequest
-
 	w.Header().Set("Content-Type", "application/json")
 
+	var req models.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		json.NewEncoder(w).Encode(LoginResponse{Error: "JSON inválido"})
@@ -49,62 +46,30 @@ func (h *UserHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := models.UserResponse{
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(models.UserResponse{
 		ID:    user.ID,
 		Email: user.Email,
 		Name:  user.Name,
 		Cpf:   user.Cpf,
-	}
-
-	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(response)
-}
-
-func (h *UserHandler) Login(w http.ResponseWriter, r *http.Request) {
-	var loginData models.LoginRequest
-
-	w.Header().Set("Content-Type", "application/json")
-
-	if err := json.NewDecoder(r.Body).Decode(&loginData); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(LoginResponse{Error: "JSON inválido"})
-		return
-	}
-
-	if loginData.Email == "" || loginData.Password == "" {
-		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(LoginResponse{Error: "Email e senha são obrigatórios"})
-		return
-	}
-
-	err := h.service.Login(r.Context(), loginData.Email, loginData.Password)
-	if err != nil {
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(LoginResponse{Error: err.Error()})
-		return
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(LoginResponse{
-		Message: "Login realizado com sucesso",
 	})
 }
 
 func (h *UserHandler) GetAllUsers(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	users, err := h.service.GetAllUsers(r.Context())
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(LoginResponse{Error: err.Error()})
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(users)
 }
 
 func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	w.Header().Set("Content-Type", "application/json")
+	id := chi.URLParam(r, "id")
 
 	if id == "" {
 		w.WriteHeader(http.StatusBadRequest)
@@ -112,23 +77,19 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := h.service.DeleteUser(r.Context(), id)
-	if err != nil {
+	if err := h.service.DeleteUser(r.Context(), id); err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(LoginResponse{Error: err.Error()})
 		return
 	}
 
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(LoginResponse{
-		Message: "Usuário deletado com sucesso",
-	})
+	json.NewEncoder(w).Encode(LoginResponse{Message: "Usuário deletado com sucesso"})
 }
 
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-
 	w.Header().Set("Content-Type", "application/json")
+	id := chi.URLParam(r, "id")
 
 	if id == "" {
 		w.WriteHeader(http.StatusBadRequest)
@@ -143,22 +104,20 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.service.UpdateUser(r.Context(), id, req)
-
 	log.Println("UpdateUser chamado")
+	user, err := h.service.UpdateUser(r.Context(), id, req)
 	if err != nil {
 		w.WriteHeader(http.StatusConflict)
 		json.NewEncoder(w).Encode(LoginResponse{Error: err.Error()})
 		return
 	}
 
-	response := models.UserResponse{
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(models.UserResponse{
 		ID:    user.ID,
 		Email: user.Email,
 		Name:  user.Name,
 		Cpf:   user.Cpf,
-	}
-
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(response)
+	})
 }
+

@@ -80,12 +80,12 @@ func (m *MockUserRepository) GetByID(
 	_ context.Context,
 	id string,
 ) (*models.User, error) {
-	user, exists := m.users[id]
-	if !exists {
-		return nil, errors.New("Usuário não encontrado")
+	for _, user := range m.users {
+		if user.ID == id {
+			return user, nil
+		}
 	}
-
-	return user, nil
+	return nil, errors.New("Usuário não encontrado")
 }
 
 func TestRegister_Success(t *testing.T) {
@@ -181,101 +181,10 @@ func TestRegister_MissingFields(t *testing.T) {
 	}
 }
 
-func TestLogin_Success(t *testing.T) {
-	mockRepo := NewMockUserRepository()
-	mockRepo.users["teste@email.com"] = &models.User{
-		ID:       "1",
-		Email:    "teste@email.com",
-		Password: "123456",
-		Name:     "Teste User",
-		Cpf:      "123.456.789-00",
-	}
-
-	svc := service.NewUserService(mockRepo)
-	handler := NewUserHandler(svc)
-
-	body := []byte(`{"email":"teste@email.com","password":"123456"}`)
-	req := httptest.NewRequest(http.MethodPost, "/users/login", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
-
-	handler.Login(w, req)
-
-	if w.Code != http.StatusOK {
-		t.Errorf("esperado 200, recebeu %d", w.Code)
-	}
-}
-
-func TestLogin_InvalidCredentials(t *testing.T) {
-	mockRepo := NewMockUserRepository()
-	mockRepo.users["teste@email.com"] = &models.User{
-		ID:       "1",
-		Email:    "teste@email.com",
-		Password: "123456",
-		Name:     "Teste User",
-		Cpf:      "123.456.789-00",
-	}
-
-	svc := service.NewUserService(mockRepo)
-	handler := NewUserHandler(svc)
-
-	body := []byte(`{"email":"teste@email.com","password":"wrongpassword"}`)
-	req := httptest.NewRequest(http.MethodPost, "/users/login", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
-
-	handler.Login(w, req)
-
-	if w.Code != http.StatusUnauthorized {
-		t.Errorf("esperado 401, recebeu %d", w.Code)
-	}
-}
-
-func TestLogin_UserNotFound(t *testing.T) {
-	mockRepo := NewMockUserRepository()
-	svc := service.NewUserService(mockRepo)
-	handler := NewUserHandler(svc)
-
-	body := []byte(`{"email":"naoexiste@email.com","password":"123"}`)
-	req := httptest.NewRequest(http.MethodPost, "/users/login", bytes.NewBuffer(body))
-	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
-
-	handler.Login(w, req)
-
-	if w.Code != http.StatusUnauthorized {
-		t.Errorf("esperado 401, recebeu %d", w.Code)
-	}
-}
-
-func TestLogin_MissingFields(t *testing.T) {
-	mockRepo := NewMockUserRepository()
-	svc := service.NewUserService(mockRepo)
-	handler := NewUserHandler(svc)
-
-	tests := []struct {
-		name string
-		body string
-	}{
-		{"missing email", `{"password":"123"}`},
-		{"missing password", `{"email":"test@test.com"}`},
-		{"both empty", `{"email":"","password":""}`},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/users/login", bytes.NewBuffer([]byte(tt.body)))
-			req.Header.Set("Content-Type", "application/json")
-			w := httptest.NewRecorder()
-
-			handler.Login(w, req)
-
-			if w.Code != http.StatusBadRequest {
-				t.Errorf("esperado 400, recebeu %d", w.Code)
-			}
-		})
-	}
-}
+func TestLogin_Success(t *testing.T)           { t.Skip("login migrado para AuthHandler") }
+func TestLogin_InvalidCredentials(t *testing.T) { t.Skip("login migrado para AuthHandler") }
+func TestLogin_UserNotFound(t *testing.T)       { t.Skip("login migrado para AuthHandler") }
+func TestLogin_MissingFields(t *testing.T)      { t.Skip("login migrado para AuthHandler") }
 
 func TestGetAllUsers(t *testing.T) {
 	mockRepo := NewMockUserRepository()
@@ -343,21 +252,7 @@ func TestRegister_InvalidJSON(t *testing.T) {
 	}
 }
 
-func TestLogin_InvalidJSON(t *testing.T) {
-	mockRepo := NewMockUserRepository()
-	svc := service.NewUserService(mockRepo)
-	handler := NewUserHandler(svc)
-
-	req := httptest.NewRequest(http.MethodPost, "/users/login", bytes.NewBufferString("{invalid json"))
-	req.Header.Set("Content-Type", "application/json")
-	w := httptest.NewRecorder()
-
-	handler.Login(w, req)
-
-	if w.Code != http.StatusBadRequest {
-		t.Errorf("esperado 400, recebeu %d", w.Code)
-	}
-}
+func TestLogin_InvalidJSON(t *testing.T) { t.Skip("login migrado para AuthHandler") }
 
 func TestDeleteUser_Success(t *testing.T) {
 	mockRepo := NewMockUserRepository()

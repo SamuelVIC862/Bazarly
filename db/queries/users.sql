@@ -19,7 +19,7 @@ WHERE id = $1;
 
 -- name: UpdateUser :exec
 UPDATE users
-SET email = $2, password = $3, name = $4 = CURRENT_TIMESTAMP
+SET email = $2, password = $3, name = $4
 WHERE id = $1;
 
 -- name: DeleteUserByID :exec

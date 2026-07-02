@@ -5,8 +5,41 @@
 package sqlc
 
 import (
+	"database/sql"
+	"time"
+
 	"github.com/google/uuid"
 )
+
+type Community struct {
+	ID        uuid.UUID
+	Nome      string
+	Senha     string
+	Criador   uuid.UUID
+	CreatedAt sql.NullTime
+}
+
+type CommunityParticipant struct {
+	CommunityID uuid.UUID
+	UserID      uuid.UUID
+}
+
+type Post struct {
+	ID           uuid.UUID
+	Nome         string
+	Descricao    string
+	Criador      uuid.UUID
+	ComunidadeID uuid.UUID
+	CreatedAt    sql.NullTime
+}
+
+type RefreshToken struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Jti       string
+	ExpiresAt time.Time
+	CreatedAt sql.NullTime
+}
 
 type User struct {
 	ID       uuid.UUID
